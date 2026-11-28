@@ -10,8 +10,8 @@
 # changes that. Starter Kits (licence not yet read) are not built in.
 #
 # Pins: UPSTREAM_VERSION and HR_COMMIT move together; HR_SKILLS_REF is a commit sha, never `main`.
-ARG UPSTREAM_VERSION=0.41.16
-ARG HR_COMMIT=88d221ae797868064520224c593b91c49c6736da
+ARG UPSTREAM_VERSION=0.41.29
+ARG HR_COMMIT=22077576ad40abc824c3350af5340d100380d506
 ARG HR_SKILLS_REF=1553417dca0e5e2f9378a1e0ff5ebc260c894cea
 
 FROM ghcr.io/astral-sh/uv:0.13.1@sha256:4a1f3666816dafadd20ceb71eac9a7d56d7ef30279f7d64048519ab901ada336 AS uvbin

@@ -1,5 +1,16 @@
 # Changelog
 
+[0.2.1]
+* Update HarnessRouter Community Edition to 0.41.29 (from 0.41.16). Upstream's release notes: https://github.com/HarnessRouter/harnessrouter/releases
+* Importing an archive into an environment no longer empties it when the archive turns out to be bad, and unpacking is capped (2 GiB and 100,000 entries by default).
+* A database connection string or git clone address on IPv6 is read correctly, and internal IPv6 addresses are still refused.
+* **Changed upstream:** an input that cannot reach the agent, such as an image given by URL, is now refused with a 400 instead of being dropped silently.
+* An interrupted turn can be resumed, and a failed turn says whether the key, the model, the quota or a rate limit was the cause.
+* The built-in skills are unchanged.
+* **Known problem, not new in this release as far as the settings show:** through the web address a request body is cut
+  at 10 MiB. Saving a larger file reports success but stores only the first 10 MiB, and a larger archive import is
+  refused. Check the size of anything large that you save this way.
+
 [0.2.0]
 * Update HarnessRouter Community Edition to 0.41.16 (from 0.37.13). Upstream's release notes: https://github.com/HarnessRouter/harnessrouter/releases
 * **Security: 0.1.0 was affected by upstream advisories fixed in this span.** Among them: GHSA-2464-fhr4-w9xw and GHSA-2xp9-vwfh-vxw4 (remote code execution in the console's image optimiser, without signing in; the optimiser is now off), and the critical fix in upstream 0.37.17 (anyone holding an API key could read any file as root, including the internal key, the secret key, provider keys and the databases). Upstream asks affected operators to **rotate the secret key (HR_SECRET_KEY), the console password, every provider key and every API key**. The secret key here is `/app/data/.secrets/secret-key`; stored connections and MCP secrets are sealed under it. Rotate MCP server tokens too if untrusted agents ran.
