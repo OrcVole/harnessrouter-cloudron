@@ -195,6 +195,71 @@
             "creationDate": "Sat, 28 Nov 2026 18:19:57 GMT",
             "ts": 1795889997000,
             "publishState": "published"
+        },
+        "0.2.2": {
+            "manifest": {
+                "id": "io.github.orcvole.harnessrouter",
+                "title": "HarnessRouter",
+                "author": "HarnessRouter",
+                "packagerName": "OrcVole",
+                "packagerUrl": "https://github.com/OrcVole/harnessrouter-cloudron",
+                "contactEmail": "OrcVole@users.noreply.github.com",
+                "version": "0.2.2",
+                "upstreamVersion": "0.41.32",
+                "manifestVersion": 2,
+                "minBoxVersion": "10.0.0",
+                "website": "https://github.com/HarnessRouter/harnessrouter",
+                "dockerImage": "ghcr.io/orcvole/harnessrouter-cloudron@sha256:9b6e04505363aa42e8fc60dc35b1dcd3dfc5fbd4bb9304e599cd34951b9704e8",
+                "tagline": "One API and console in front of your agent CLIs",
+                "description": "HarnessRouter is a self-hosted API and console in front of agent command-line tools such as OpenCode, Codex and Claude Code. Your own product or scripts talk to one OpenAI Responses-compatible API; HarnessRouter runs the chosen agent, streams its progress and keeps the transcripts.\n\nThis is an unofficial, community-maintained package. It is not supported by the HarnessRouter project: report problems with the package in the [package repository](https://github.com/OrcVole/harnessrouter-cloudron/issues).\n\n<upstream>0.41.32</upstream>\n\n**What this package does**\n\n* Runs the console, the gateway and the runner in one container, with all state under `/app/data`.\n* Generates the console password on first start. It never ships the published default.\n* Runs every agent session as its own user, behind an egress firewall, and keeps your provider keys out of the agents' reach (broker mode).\n\n**What to know before you install**\n\n* Agents run bash and git on your server. Give them only the connections you are willing to have used by anyone who can sign in.\n* Agent command-line tools are downloaded on first start, under their own licences. The first start can take several minutes.\n",
+                "changelog": "* Update HarnessRouter Community Edition to 0.41.32 (from 0.41.29, through 0.41.30 and 0.41.31). Upstream's release notes: https://github.com/HarnessRouter/harnessrouter/releases\n* **Changed upstream:** an environment's source is now limited in total, to 2 GiB and 100,000 entries across every write and import. A source already past the limit can shrink but not grow. A git import stops after 2 GiB of download or 10 minutes, and its files are checked against the import limits before they are checked out. The settings are `HR_ENV_SOURCE_MAX_BYTES`, `HR_ENV_SOURCE_MAX_ENTRIES` and `HR_ENV_GIT_MAX_BYTES` in `/app/data/env`. While a git import runs it can use up to 4 GiB in `/tmp`.\n* **Changed upstream:** requests that were misread or failed with a server error are now refused. Arguments to the connected-service and browser tools must be whole numbers or true/false where that is what they mean (before, `\"false\"` could count as true, and a request to merge pull request 7.9 merged number 7). Wrong-shaped memory fields, list cursors and environment import bodies get a 422, and a malformed MCP request gets a 400.\n* System One turns no longer fail on a harness that has a memory. The memory is not offered to System One, and the reply says so.\n* Commands an agent left running in its terminals are now stopped when the turn ends.\n* The memory editor in the console no longer loses the last edits when a record or the tab closes, or the connection drops.\n* ElevenLabs speech: the voices ElevenLabs is retiring now answer with their replacements, so their tone may differ, and the default voice changes from George to Eldrin.\n* Twenty models are added to the catalogue. `grok-build-0.1` is removed because xAI ended it on 2026-11-19: choose another model for anything that names it.\n* The built-in skills and the pinned agent command-line tool versions are unchanged.\n* Upstream's release notes for these three releases list no security fixes.\n* Node.js 22.23.4 to 22.23.5, a security release (HTTP/2, TLS and others).\n* **Known problem, unchanged:** through the web address a request body is cut at 10 MiB. Saving a larger file reports success but stores only the first 10 MiB, and a larger archive import is refused. Check the size of anything large that you save this way.\n",
+                "postInstallMessage": "**First sign-in**\n\nThe console password is generated on first start. Open the web terminal for this app and run:\n\n    cat /app/data/.secrets/admin-password\n\nSign in as `harnessrouter` with that password, then change it on the Profile page. A password changed there replaces the generated one from then on, across restarts, and the file above no longer holds your password.\n\n**If you forget a password you set**, open the web terminal, run `mv /app/data/selfhost-auth.json /app/data/selfhost-auth.json.old`, then restart the app: the password in `/app/data/.secrets/admin-password` works again. Until the restart the console does not answer.\n\n**The first start is slow**\n\nAgent command-line tools are downloaded into `/app/data` the first time the app starts. The console does not answer until that finishes, so a first start of several minutes is normal. Later starts are quick.\n\n**What this package cannot prevent**\n\nAgents execute code on this server. Each session runs as its own user behind an egress firewall, and provider keys are held by the HarnessRouter service, not by the agents. Anyone who can sign in can still use the connections you add. If the firewall cannot be installed, the app refuses to start rather than run agents unconfined.\n\n**Settings**\n\nOptional settings go in `/app/data/env`, one `HR_NAME=value` per line; the file is read, never executed, and the settings that carry the security model are ignored. Create it with `umask 077` first (agents can read a file there that is readable by everyone), then restart the app; every start also makes it readable by root only.\n\n**Backups**\n\nTranscripts, secrets, your password and the installed agent tools are in the app's backup. Agent session workspaces are not: each is rebuilt from its session's checkpoint, which is backed up.\n",
+                "httpPort": 3000,
+                "healthCheckPath": "/login",
+                "configurePath": "/",
+                "memoryLimit": 4294967296,
+                "capabilities": [
+                    "net_admin"
+                ],
+                "addons": {
+                    "localstorage": {}
+                },
+                "optionalSso": false,
+                "checklist": {
+                    "read-the-admin-password": {
+                        "message": "The console password is generated on first start and saved at /app/data/.secrets/admin-password. Read it from the web terminal, then change it on the Profile page."
+                    },
+                    "agent-clis-install-on-first-start": {
+                        "message": "Agent CLIs are downloaded into /app/data on first start, under their own licences. The first start can take several minutes."
+                    },
+                    "agents-run-code": {
+                        "message": "Agents run bash and git on this server. The package confines them with per-session users and an egress firewall, but a connection you give it can still be used by whoever can sign in."
+                    },
+                    "workspaces-not-backed-up": {
+                        "message": "Agent session workspaces are kept outside the backup. They are caches of each session's checkpoint, which is backed up, and are rebuilt on the next turn. Idle workspaces are removed after 72 hours (HR_WORKSPACE_TTL_HOURS in /app/data/env). Anything an agent has not finished in a turn is in its checkpoint, not in the backup of its working directory."
+                    }
+                },
+                "tags": [
+                    "ai",
+                    "agents",
+                    "api",
+                    "automation"
+                ],
+                "icon": "file://logo.png",
+                "persistentDirs": [
+                    "/app/workspaces",
+                    "/app/ws-markers"
+                ],
+                "iconUrl": "https://raw.githubusercontent.com/OrcVole/harnessrouter-cloudron/main/logo.png",
+                "mediaLinks": [
+                    "https://raw.githubusercontent.com/OrcVole/harnessrouter-cloudron/main/screenshots/start.png",
+                    "https://raw.githubusercontent.com/OrcVole/harnessrouter-cloudron/main/screenshots/model-keys.png",
+                    "https://raw.githubusercontent.com/OrcVole/harnessrouter-cloudron/main/screenshots/api-keys.png"
+                ]
+            },
+            "creationDate": "Tue, 01 Dec 2026 05:34:25 GMT",
+            "ts": 1796103265000,
+            "publishState": "published"
         }
     }
 }

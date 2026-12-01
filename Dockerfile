@@ -10,8 +10,8 @@
 # changes that. Starter Kits (licence not yet read) are not built in.
 #
 # Pins: UPSTREAM_VERSION and HR_COMMIT move together; HR_SKILLS_REF is a commit sha, never `main`.
-ARG UPSTREAM_VERSION=0.41.29
-ARG HR_COMMIT=22077576ad40abc824c3350af5340d100380d506
+ARG UPSTREAM_VERSION=0.41.32
+ARG HR_COMMIT=4f8b14d05fda6f6e99783727c6d86ec5900e843a
 ARG HR_SKILLS_REF=1553417dca0e5e2f9378a1e0ff5ebc260c894cea
 
 FROM ghcr.io/astral-sh/uv:0.13.1@sha256:4a1f3666816dafadd20ceb71eac9a7d56d7ef30279f7d64048519ab901ada336 AS uvbin
@@ -24,7 +24,7 @@ RUN git init && git remote add origin https://github.com/HarnessRouter/harnessro
  && git fetch --depth 1 origin "${HR_COMMIT}" && git checkout FETCH_HEAD
 
 # ---- console build (the same UI the hosted product runs, edition flag set to self-hosted) ----------------
-FROM docker.io/library/node:22.23.4-bookworm-slim@sha256:de170b39439eb0e5a3444ad7d60b015614a381e10fecae2e30ec9e735122f38d AS ui
+FROM docker.io/library/node:22.23.5-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS ui
 WORKDIR /ui
 # git: the UI depends on a component library straight from its repository.
 RUN apt-get update -y && apt-get install -y --no-install-recommends git ca-certificates \

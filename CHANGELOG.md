@@ -1,5 +1,19 @@
 # Changelog
 
+[0.2.2]
+* Update HarnessRouter Community Edition to 0.41.32 (from 0.41.29, through 0.41.30 and 0.41.31). Upstream's release notes: https://github.com/HarnessRouter/harnessrouter/releases
+* **Changed upstream:** an environment's source is now limited in total, to 2 GiB and 100,000 entries across every write and import. A source already past the limit can shrink but not grow. A git import stops after 2 GiB of download or 10 minutes, and its files are checked against the import limits before they are checked out. The settings are `HR_ENV_SOURCE_MAX_BYTES`, `HR_ENV_SOURCE_MAX_ENTRIES` and `HR_ENV_GIT_MAX_BYTES` in `/app/data/env`. While a git import runs it can use up to 4 GiB in `/tmp`.
+* **Changed upstream:** requests that were misread or failed with a server error are now refused. Arguments to the connected-service and browser tools must be whole numbers or true/false where that is what they mean (before, `"false"` could count as true, and a request to merge pull request 7.9 merged number 7). Wrong-shaped memory fields, list cursors and environment import bodies get a 422, and a malformed MCP request gets a 400.
+* System One turns no longer fail on a harness that has a memory. The memory is not offered to System One, and the reply says so.
+* Commands an agent left running in its terminals are now stopped when the turn ends.
+* The memory editor in the console no longer loses the last edits when a record or the tab closes, or the connection drops.
+* ElevenLabs speech: the voices ElevenLabs is retiring now answer with their replacements, so their tone may differ, and the default voice changes from George to Eldrin.
+* Twenty models are added to the catalogue. `grok-build-0.1` is removed because xAI ended it on 2026-11-19: choose another model for anything that names it.
+* The built-in skills and the pinned agent command-line tool versions are unchanged.
+* Upstream's release notes for these three releases list no security fixes.
+* Node.js 22.23.4 to 22.23.5, a security release (HTTP/2, TLS and others).
+* **Known problem, unchanged:** through the web address a request body is cut at 10 MiB. Saving a larger file reports success but stores only the first 10 MiB, and a larger archive import is refused. Check the size of anything large that you save this way.
+
 [0.2.1]
 * Update HarnessRouter Community Edition to 0.41.29 (from 0.41.16). Upstream's release notes: https://github.com/HarnessRouter/harnessrouter/releases
 * Importing an archive into an environment no longer empties it when the archive turns out to be bad, and unpacking is capped (2 GiB and 100,000 entries by default).
