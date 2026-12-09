@@ -260,6 +260,71 @@
             "creationDate": "Tue, 01 Dec 2026 05:34:25 GMT",
             "ts": 1796103265000,
             "publishState": "published"
+        },
+        "0.2.3": {
+            "manifest": {
+                "id": "io.github.orcvole.harnessrouter",
+                "title": "HarnessRouter",
+                "author": "HarnessRouter",
+                "packagerName": "OrcVole",
+                "packagerUrl": "https://github.com/OrcVole/harnessrouter-cloudron",
+                "contactEmail": "OrcVole@users.noreply.github.com",
+                "version": "0.2.3",
+                "upstreamVersion": "0.44.1",
+                "manifestVersion": 2,
+                "minBoxVersion": "10.0.0",
+                "website": "https://github.com/HarnessRouter/harnessrouter",
+                "dockerImage": "ghcr.io/orcvole/harnessrouter-cloudron@sha256:bf273b65319faab1a35c32d596c2b35f872d64acbb1809acccdb19cb39e20e08",
+                "tagline": "One API and console in front of your agent CLIs",
+                "description": "HarnessRouter is a self-hosted API and console in front of agent command-line tools such as OpenCode, Codex and Claude Code. Your own product or scripts talk to one OpenAI Responses-compatible API; HarnessRouter runs the chosen agent, streams its progress and keeps the transcripts.\n\nThis is an unofficial, community-maintained package. It is not supported by the HarnessRouter project: report problems with the package in the [package repository](https://github.com/OrcVole/harnessrouter-cloudron/issues).\n\n<upstream>0.44.1</upstream>\n\n**What this package does**\n\n* Runs the console, the gateway and the runner in one container, with all state under `/app/data`.\n* Generates the console password on first start. It never ships the published default.\n* Runs every agent session as its own user, behind an egress firewall, and keeps your provider keys out of the agents' reach (broker mode).\n\n**What to know before you install**\n\n* Agents run bash and git on your server. Give them only the connections you are willing to have used by anyone who can sign in.\n* Agent command-line tools are downloaded on first start, under their own licences. The first start can take several minutes.\n",
+                "changelog": "* Update HarnessRouter Community Edition to 0.44.1 (from 0.41.32, through 0.41.33, 0.42.0, 0.43.0 to 0.43.21 and 0.44.0). Upstream's release notes: https://github.com/HarnessRouter/harnessrouter/releases\n* New upstream: **Harness Tag** (0.42.0), a harness can answer as its own bot in Telegram, Slack and WhatsApp from a new Publish tab; **Realtime Harness** (0.43.0), voice calls on a harness, switched on only by `HR_REALTIME=1` and `realtime` in `HR_BACKENDS`; Z Code and JiuwenSwarm as opt-in bases. None of them is switched on by this package, and the default backends are unchanged (opencode, codex, claude).\n* The webhook paths of Harness Tag (`/v1/tag/hooks/...`) take no sign-in: each checks its chat platform's signature instead, and an unknown connection and a bad signature get the same answer. They answer only after an operator has connected a chat app.\n* Upstream hardening: an import into an environment that clashes with what is already there is refused whole; calls connect only over `wss://`; a command run during a voice call runs with no network (a seccomp filter, no extra capability); the installers of the opt-in bases give up on a download that stalls instead of hanging the start.\n* Fixes upstream: wrong-typed memory and recall requests answer 422 instead of being misread; negative or zero ids and counts in plug tools are refused; writing to an environment's files no longer re-walks the whole source; restoring or removing a task's folder no longer pauses the instance.\n* Models: new models are added to the catalogue, and some route changes remove offers (for example the Hunyuan 4 and `qwen3.8-max` models through TokenRouter); a harness with no model of its own on ten of the bases now runs `claude-sonnet-5.5`, which an instance connected only to OpenAI or Azure does not serve: give such harnesses a model.\n* Upstream's release notes for these releases list no security fixes.\n* Node.js 22.24.0 (upstream security release of 7 December 2026), and the Node 24 that the Playwright browser driver carries is replaced by the official Node.js 24.24.0 of the same release (it was 24.21.0). A build check now fails if any `node` in the image is not one of those two releases.\n* Base image cloudron/base 6.0.2 (Ubuntu security updates).\n",
+                "postInstallMessage": "**First sign-in**\n\nThe console password is generated on first start. Open the web terminal for this app and run:\n\n    cat /app/data/.secrets/admin-password\n\nSign in as `harnessrouter` with that password, then change it on the Profile page. A password changed there replaces the generated one from then on, across restarts, and the file above no longer holds your password.\n\n**If you forget a password you set**, open the web terminal, run `mv /app/data/selfhost-auth.json /app/data/selfhost-auth.json.old`, then restart the app: the password in `/app/data/.secrets/admin-password` works again. Until the restart the console does not answer.\n\n**The first start is slow**\n\nAgent command-line tools are downloaded into `/app/data` the first time the app starts. The console does not answer until that finishes, so a first start of several minutes is normal. Later starts are quick.\n\n**What this package cannot prevent**\n\nAgents execute code on this server. Each session runs as its own user behind an egress firewall, and provider keys are held by the HarnessRouter service, not by the agents. Anyone who can sign in can still use the connections you add. If the firewall cannot be installed, the app refuses to start rather than run agents unconfined.\n\n**Settings**\n\nOptional settings go in `/app/data/env`, one `HR_NAME=value` per line; the file is read, never executed, and the settings that carry the security model are ignored. Create it with `umask 077` first (agents can read a file there that is readable by everyone), then restart the app; every start also makes it readable by root only.\n\n**Backups**\n\nTranscripts, secrets, your password and the installed agent tools are in the app's backup. Agent session workspaces are not: each is rebuilt from its session's checkpoint, which is backed up.\n",
+                "httpPort": 3000,
+                "healthCheckPath": "/login",
+                "configurePath": "/",
+                "memoryLimit": 4294967296,
+                "capabilities": [
+                    "net_admin"
+                ],
+                "addons": {
+                    "localstorage": {}
+                },
+                "optionalSso": false,
+                "checklist": {
+                    "read-the-admin-password": {
+                        "message": "The console password is generated on first start and saved at /app/data/.secrets/admin-password. Read it from the web terminal, then change it on the Profile page."
+                    },
+                    "agent-clis-install-on-first-start": {
+                        "message": "Agent CLIs are downloaded into /app/data on first start, under their own licences. The first start can take several minutes."
+                    },
+                    "agents-run-code": {
+                        "message": "Agents run bash and git on this server. The package confines them with per-session users and an egress firewall, but a connection you give it can still be used by whoever can sign in."
+                    },
+                    "workspaces-not-backed-up": {
+                        "message": "Agent session workspaces are kept outside the backup. They are caches of each session's checkpoint, which is backed up, and are rebuilt on the next turn. Idle workspaces are removed after 72 hours (HR_WORKSPACE_TTL_HOURS in /app/data/env). Anything an agent has not finished in a turn is in its checkpoint, not in the backup of its working directory."
+                    }
+                },
+                "tags": [
+                    "ai",
+                    "agents",
+                    "api",
+                    "automation"
+                ],
+                "icon": "file://logo.png",
+                "persistentDirs": [
+                    "/app/workspaces",
+                    "/app/ws-markers"
+                ],
+                "iconUrl": "https://raw.githubusercontent.com/OrcVole/harnessrouter-cloudron/main/logo.png",
+                "mediaLinks": [
+                    "https://raw.githubusercontent.com/OrcVole/harnessrouter-cloudron/main/screenshots/start.png",
+                    "https://raw.githubusercontent.com/OrcVole/harnessrouter-cloudron/main/screenshots/model-keys.png",
+                    "https://raw.githubusercontent.com/OrcVole/harnessrouter-cloudron/main/screenshots/api-keys.png"
+                ]
+            },
+            "creationDate": "Wed, 09 Dec 2026 14:54:30 GMT",
+            "ts": 1796828070000,
+            "publishState": "published"
         }
     }
 }

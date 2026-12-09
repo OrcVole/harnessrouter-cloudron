@@ -10,21 +10,29 @@
 # changes that. Starter Kits (licence not yet read) are not built in.
 #
 # Pins: UPSTREAM_VERSION and HR_COMMIT move together; HR_SKILLS_REF is a commit sha, never `main`.
-ARG UPSTREAM_VERSION=0.41.32
-ARG HR_COMMIT=4f8b14d05fda6f6e99783727c6d86ec5900e843a
+ARG UPSTREAM_VERSION=0.44.1
+ARG HR_COMMIT=2bf22d7913a6c3166aec2b42ae39eda2aef7e0a5
 ARG HR_SKILLS_REF=1553417dca0e5e2f9378a1e0ff5ebc260c894cea
 
 FROM ghcr.io/astral-sh/uv:0.13.1@sha256:4a1f3666816dafadd20ceb71eac9a7d56d7ef30279f7d64048519ab901ada336 AS uvbin
 
 # ---- source ---------------------------------------------------------------------------------------------
-FROM docker.io/cloudron/base:6.0.1@sha256:7b1e729960c3ca312d26e886917ba89483241bba0219ff292858e10d9d5768ee AS src
+FROM docker.io/cloudron/base:6.0.2@sha256:3b2c72e405f6e04abd52d22fc285e08710df9e6bdaef3c1850b0c27f00d5bc7b AS src
 ARG HR_COMMIT
 WORKDIR /src
 RUN git init && git remote add origin https://github.com/HarnessRouter/harnessrouter.git \
  && git fetch --depth 1 origin "${HR_COMMIT}" && git checkout FETCH_HEAD
 
 # ---- console build (the same UI the hosted product runs, edition flag set to self-hosted) ----------------
-FROM docker.io/library/node:22.23.5-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS ui
+# Official Node.js 22.24.0 (security release 2026-12-07) from nodejs.org, checked against the release's SHASUMS256.txt,
+# whose signature was verified with the Node release keys (estate evidence). Same paths as the official Docker image.
+FROM docker.io/cloudron/base:6.0.2@sha256:3b2c72e405f6e04abd52d22fc285e08710df9e6bdaef3c1850b0c27f00d5bc7b AS ui
+ARG NODE_VERSION=22.24.0
+ARG NODE_SHA256=d97f6cf3dcda8aac8401ffc168b0e6b6debb387a10816752e40e4bc88de33fa2
+RUN set -eux; curl -fsSL -o /tmp/node.tar.xz "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz"; \
+    echo "${NODE_SHA256}  /tmp/node.tar.xz" | sha256sum -c -; \
+    tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 --no-same-owner; rm /tmp/node.tar.xz; \
+    /usr/local/bin/node --version
 WORKDIR /ui
 # git: the UI depends on a component library straight from its repository.
 RUN apt-get update -y && apt-get install -y --no-install-recommends git ca-certificates \
@@ -41,15 +49,27 @@ RUN npm run build
 # The bundles cannot carry their packages' licence notices, so the image carries them in one file (upstream's NOTICE).
 RUN node scripts/third-party-licenses.mjs > THIRD-PARTY-console.txt && test -s THIRD-PARTY-console.txt
 
+# ---- Node 24 for the Playwright wheel's driver ---------------------------------------------------------------------
+# The `playwright` Python wheel (upstream's gateway and runner requirements) ships its own driver `node` (24.21.0 in 1.63.0). The
+# final stage replaces it with the official Node.js 24.24.0 (security release 2026-12-07) unpacked here from nodejs.org, checked
+# against the release's SHASUMS256.txt, whose signature was verified with the Node release keys (estate evidence). Only the binary leaves this stage.
+FROM docker.io/cloudron/base:6.0.2@sha256:3b2c72e405f6e04abd52d22fc285e08710df9e6bdaef3c1850b0c27f00d5bc7b AS node24
+ARG NODE_VERSION=24.24.0
+ARG NODE_SHA256=e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17
+RUN set -eux; curl -fsSL -o /tmp/node.tar.xz "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz"; \
+    echo "${NODE_SHA256}  /tmp/node.tar.xz" | sha256sum -c -; \
+    tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 --no-same-owner; rm /tmp/node.tar.xz; \
+    /usr/local/bin/node --version
+
 # ---- the prompt hand-over library (runner/prompt_argv.c) -------------------------------------------------
 # The runner hands jcode its prompt through it instead of its command line. Built on the runtime's own base so it links
 # against the same glibc; only the .so leaves this stage.
-FROM docker.io/cloudron/base:6.0.1@sha256:7b1e729960c3ca312d26e886917ba89483241bba0219ff292858e10d9d5768ee AS promptargv
+FROM docker.io/cloudron/base:6.0.2@sha256:3b2c72e405f6e04abd52d22fc285e08710df9e6bdaef3c1850b0c27f00d5bc7b AS promptargv
 COPY --from=src /src/runner/prompt_argv.c /src/prompt_argv.c
 RUN gcc -shared -fPIC -O2 -Wall -Wextra -Werror -o /src/prompt_argv.so /src/prompt_argv.c
 
 # ---- runtime ---------------------------------------------------------------------------------------------
-FROM docker.io/cloudron/base:6.0.1@sha256:7b1e729960c3ca312d26e886917ba89483241bba0219ff292858e10d9d5768ee
+FROM docker.io/cloudron/base:6.0.2@sha256:3b2c72e405f6e04abd52d22fc285e08710df9e6bdaef3c1850b0c27f00d5bc7b
 ARG UPSTREAM_VERSION
 ARG HR_SKILLS_REF
 ARG WITH_DOC_PREVIEW=0
@@ -79,7 +99,7 @@ RUN set -eux; \
       && rm -rf /var/lib/apt/lists/*; \
     fi
 
-# Node 22 (upstream's floor for pi is 22.19), from the official image by digest. npm comes with it.
+# Node 22 (upstream's floor for pi is 22.19), from the official release tarball unpacked in the ui stage above. npm comes with it.
 COPY --from=ui /usr/local/bin/node /usr/local/bin/node
 COPY --from=ui /usr/local/lib/node_modules /usr/local/lib/node_modules
 RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
@@ -113,6 +133,16 @@ RUN grep -viE "^(azure-|azure_)" /app/gateway/requirements.txt > /app/gateway/re
  && uv pip install --python /usr/local/bin/python3 --break-system-packages -r /app/runner/requirements.txt \
  && test "$(/usr/local/bin/python3 -c 'import sys; print(sys.version_info[:2])')" = "(3, 12)" \
  && /usr/local/bin/python3 -c 'import uvicorn, fastapi; print("python3 ok", uvicorn.__version__)'
+# The wheel's driver node is replaced by the official 24.24.0 (stage node24), and uv's download cache, which holds a second copy of the
+# wheel and its node (it lives under /run/root.cache, where the base points /root/.cache), is removed: the layer would carry both.
+RUN --mount=type=bind,from=node24,source=/usr/local/bin/node,target=/tmp/node24 \
+    set -eux; \
+    PW="$(/usr/local/bin/python3 -c 'import os, playwright; print(os.path.join(os.path.dirname(playwright.__file__), "driver", "node"))')"; \
+    test -x "$PW"; \
+    install -m 0755 -o root -g root /tmp/node24 "$PW"; \
+    "$PW" --version | grep -qx 'v24.24.0'; \
+    rm -rf /run/root.cache/uv; \
+    ! find / -xdev -path '*/uv/archive-v0/*' -name node 2>/dev/null | grep -q .
 
 # Built-in skills, pinned by commit sha so two builds of one tag ship the same catalogue.
 ENV HR_BUILTIN_SKILLS_DIR=/opt/harnessrouter/skills OFFICECLI_RESIDENT_FLUSH=each
@@ -141,6 +171,15 @@ RUN chmod +x /app/entrypoint.sh /usr/local/bin/hr-retention
 COPY --from=ui /ui/.next/standalone /app/ui/
 COPY --from=ui /ui/.next/static     /app/ui/.next/static
 COPY --from=ui /ui/public           /app/ui/public
+
+# Node check, at build time: every executable named `node` in the image must be a 7 December 2026 security release (24.24.0 or 22.24.0).
+# A node that arrives later through a new dependency or an upstream change fails the build instead of shipping.
+RUN set -eu; n=0; \
+    for f in $(find / -xdev -type f -name node -perm -u+x 2>/dev/null); do \
+      v="$("$f" --version)"; echo "node: $f $v"; n=$((n+1)); \
+      case "$v" in v24.24.0|v22.24.0) ;; *) echo "FATAL: $f is $v, not a 7 December 2026 release"; exit 1;; esac; \
+    done; \
+    test "$n" -ge 2 || { echo "FATAL: expected at least two node binaries, found $n"; exit 1; }
 
 # `agent` is the product's user (gateway and console); every agent process gets its own session uid on top.
 # The container starts as root and the entrypoint drops privileges per process (the per-session uid switch
